@@ -80,7 +80,7 @@ Vy = -np.sin(np.radians((theta[1:, :]+theta[:-1, :]) / 2)) * V # taille (ny-1,nx
 
 # Équation d'advection-diffusion-réaction 2D
 
-En ajoutant un dernier terme de réaction aux équations d'advection-diffusion, nous introduisons un terme de forçage qui permet (dans le cas de la concentration) de contrôler la dégradation. Les équations deviennent :
+En ajoutant un dernier terme de réaction aux équations d'advection-diffusion, nous introduisons un terme qui contrôle la dégradation :
 
 $$ \frac{\partial C}{\partial t} = -\frac{\partial q_x}{\partial x} -\frac{\partial q_y}{\partial y} - V_x \frac{\partial C}{\partial x} - V_y \frac{\partial C}{\partial y}\ - \gamma C, $$
 
@@ -97,9 +97,7 @@ Comme avant, nous traiterons les termes d'advection, de diffusion et de réactio
 
 # Traitement de l'advection non uniforme
 
-Il faut construire un schéma numérique qui permette d'adapter la direction du flux d'advection en fonction du signe des vitesses en $x$ et $y$.
-
-- Par exemple, on teste si la vitesse est positive ou négative dans la direction $x$ et, comme dans le cas 1D, on fait la mise à jour sur les indices `:-1` ou `1:` :
+On construit un schéma numérique qui permette d'adapter la direction du flux d'advection en fonction du signe des vitesses en $x$ et $y$: 
 
 ```python
 dCdta_xn = - Vx * (Vx < 0) * (C[:,1:] - C[:,:-1]) / dx  # taille (ny,nx-1)
@@ -108,11 +106,9 @@ C[:,:-1] += dt * dCdta_xn                               # taille (ny,nx-1)
 dCdta_xp = - Vx * (Vx > 0) * (C[:,1:] - C[:,:-1]) / dx  # taille (ny,nx-1)
 C[:,1:]  += dt * dCdta_xp                               # taille (ny,nx-1)
 ```
-où les matrices (de booléens) `Vx < 0` et `Vx > 0` sont expliquées au slide suivant.
+où les matrices (de booléens) `Vx < 0` et `Vx > 0` sont expliquées au slide suivant. 
 
-**Attention:** le signe `-` doit précéder `Vx`, et non le booléen : `- (Vx < 0) * Vx` demande l'opposé d'un booléen, et Python s'arrête sur une erreur.
-
-- On fait la même chose dans la direction $y$ en travaillant selon l'axe 0 avec `Vy`, `dCdta_yn`, `dCdta_yp`, `dy` à la place de `Vx`, `dCdta_xn`, `dCdta_xp`, `dx`.
+On fait la même chose dans la direction $y$ en travaillant selon l'axe 0 avec `Vy`, `dCdta_yn`, `dCdta_yp`, `dy` à la place de `Vx`, `dCdta_xn`, `dCdta_xp`, `dx`.
 
 ---
 
@@ -128,21 +124,18 @@ Si `Vx` est une matrice arbitraire (représentant les composantes en $x$ du cham
 
 # Imposer une valeur dans une zone
 
-![height:480px](./fig/masque_zone_s9.svg)
+![height:600px](./fig/masque_zone_s9.svg)
 
 ---
 
 # Discrétisation du terme de réaction
 
-Comme en 1D, le terme de réaction ne pose aucun problème puisqu'il ne fait intervenir aucune dérivée :
+Comme en 1D, le terme de réaction ne pose aucun problème puisqu'il ne fait intervenir aucune dérivée, la mise à jour s'applique sur toute la matrice:
 
 ```python
 dCdt_r = - gamma * C
 C += dt*dCdt_r
 ```
-
-Ainsi, pour le terme de réaction, la mise à jour s'applique sur toute la matrice, il n'y a pas de problème de dimensions.
-
 
 ---
 
