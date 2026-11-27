@@ -20,6 +20,8 @@ DOSSIER = os.path.dirname(os.path.abspath(__file__))
 DEST = {
     '8.2_meshgrid': ['meshgrid_s8.svg', '../../08_tutoriel/fig/meshgrid_s8.svg'],
     '8.3_meshgrid_usage': ['../../08_tutoriel/fig/meshgrid_usage_s8.svg'],
+    '8.9_init_T_Q1': ['init_T_Q1_s8.svg'],
+    '8.9_init_T': ['init_T_s8.svg'],
 }
 
 FLUX = "#e8836f"      # flux de chaleur (flèches rouges de 08_exercice/fig/ex_1.png)
@@ -255,9 +257,210 @@ def fig_meshgrid_usage():
     sauver_svg(fig, DOSSIER, DEST["8.3_meshgrid_usage"])
 
 
+# ---------------------------------------------------------------------------
+# 8.9 Condition initiale de l'exercice 8 (Q1 et Q3) : un profil linéaire en z
+# ---------------------------------------------------------------------------
+def fig_init_T_Q1():
+    cm = plt.get_cmap(CMAP)
+    fig = plt.figure(figsize=(20, 8.6))
+
+    a1 = fig.add_axes([0.045, 0.30, 0.15, 0.56])
+    zz = np.linspace(0, Lz, 100)
+    a1.plot(T_bas + (T_haut - T_bas) * zz / Lz, zz, color=BLEU, lw=2.5)
+    a1.plot(T_bas, 0, "o", color=BLEU, ms=8, clip_on=False, zorder=3)
+    a1.plot(T_haut, Lz, "o", color=BLANC, ms=8, clip_on=False, zorder=3)
+    a1.text(T_haut + 30, Lz - 0.6, "T_haut = 25", family=MONO, fontsize=12, va="top")
+    a1.text(T_bas - 40, 1.6, "T_bas = 700", family=MONO, fontsize=12, color=BLEU, ha="right")
+    a1.set_xlim(0, 950)
+    a1.set_ylim(0, Lz)
+    a1.set_xlabel("T, °C")
+    a1.set_ylabel("z, km  (0 = fond)")
+    a1.tick_params(labelsize=12)
+    for sp in a1.spines.values():
+        sp.set_color(GRIS_BORD)
+    a1.set_title("un profil linéaire en z", fontsize=16, pad=12)
+
+    am = fig.add_axes([0.24, 0.20, 0.50, 0.72])
+    am.axis("off")
+    am.set_xlim(-0.6, 14.0)
+    am.set_ylim(-0.9, 7.6)
+    nr, nc, W, H = 5, 6, 0.55, 0.5
+    f = np.linspace(0, 1, nr)[:, None] * np.ones(nc)            # Z / Lz, ligne 0 = fond
+    T = T_bas + (T_haut - T_bas) * f
+    gris = plt.get_cmap("Greys_r")
+
+    def matrice(x0, y0, M, normalise=False):
+        for j in range(nr):
+            for i in range(nc):
+                v = M[j, i]
+                if normalise:
+                    fc, txt = gris(0.15 + 0.7 * v), f"{v:g}"
+                    tc = "black" if v > 0.45 else BLANC
+                else:
+                    fc, txt = cm((v - VMIN) / (VMAX - VMIN)), f"{v:.0f}"
+                    tc = BLANC if (v < 170 or v > 790) else "black"
+                am.add_patch(Rectangle((x0 + i * W, y0 + j * H), W, H, fc=fc, ec="black",
+                                       lw=1.2))
+                am.text(x0 + i * W + W / 2, y0 + j * H + H / 2, txt, ha="center",
+                        va="center", family=MONO, fontsize=8.5 if normalise else 9.5, color=tc)
+
+    lw_ = nc * W
+    xz, xt, y0 = 0.9, 7.9, 2.25
+    matrice(xz, y0, f, normalise=True)
+    matrice(xt, y0, T)
+    am.text(xz + lw_ / 2, y0 + nr * H + 0.18, "Z / Lz", ha="center", va="bottom",
+            family=MONO, fontsize=13, color=BLANC)
+    am.text(xt + lw_ / 2, y0 + nr * H + 0.18, "T_bas + (T_haut - T_bas) * Z / Lz",
+            ha="center", va="bottom", family=MONO, fontsize=11.5, color=ORANGE)
+    fleche(am, (xz + lw_ + 0.4, y0 + nr * H / 2), (xt - 0.4, y0 + nr * H / 2), lw=2, ms=20)
+    am.text((xz + lw_ + xt) / 2, y0 + nr * H / 2 + 0.3, "× (T_haut - T_bas)\n+ T_bas",
+            ha="center", va="bottom", family=MONO, fontsize=11.5, color=GRIS)
+    am.text(xz - 0.15, y0 + H / 2, "fond", ha="right", va="center", fontsize=11, color=GRIS)
+    am.text(xz - 0.15, y0 + (nr - 0.5) * H, "surface", ha="right", va="center", fontsize=11,
+            color=GRIS)
+    am.text(xz + lw_ / 2, y0 - 0.2, "0 au fond, 1 en surface", ha="center", va="top",
+            fontsize=12, color=GRIS)
+    am.text(xt + lw_ / 2, y0 - 0.2, "700 au fond, 25 en surface :\n"
+            "toutes les colonnes sont identiques", ha="center", va="top", fontsize=12,
+            color=GRIS)
+
+    a3 = fig.add_axes([0.775, 0.30, 0.17, 0.56])
+    X, Z = np.meshgrid(x, z)
+    TT = T_bas + (T_haut - T_bas) * Z / Lz
+    im = a3.imshow(TT, extent=[0, Lx, 0, Lz], origin="lower", cmap=CMAP, vmin=VMIN, vmax=VMAX,
+                   aspect="auto")
+    a3.set_xlabel("x, km")
+    a3.set_ylabel("z, km")
+    a3.tick_params(labelsize=12)
+    cb = fig.colorbar(im, ax=a3, fraction=0.08, pad=0.04)
+    cb.ax.tick_params(labelsize=11)
+    cb.set_label("T, °C", fontsize=13)
+    a3.set_title(f"T initial, Q1 ({nz} × {nx})", fontsize=16, pad=12)
+
+    code(fig, 0.045, 0.125, "X, Z = np.meshgrid(x, z)", size=15)
+    code(fig, 0.045, 0.07, "T = T_bas + (T_haut - T_bas) * Z / Lz", size=15, color=ORANGE)
+    fig.text(0.45, 0.125, "Z : la coordonnée z de chaque nœud, taille (nz, nx)", fontsize=13.5,
+             color=GRIS, va="center")
+    fig.text(0.45, 0.07, "même formule qu'en 1D, appliquée à toute la matrice d'un coup",
+             fontsize=13.5, color=GRIS, va="center")
+    fig.text(0.5, 0.955, "Condition initiale de l'exercice 8 (Q1 et Q3) : un géotherme "
+             "linéaire, sans boucle", ha="center", fontsize=19)
+    sauver_svg(fig, DOSSIER, DEST["8.9_init_T_Q1"])
+
+
+# ---------------------------------------------------------------------------
+# 8.9 Condition initiale de l'exercice 8 (Q2) : deux profils linéaires et deux masques
+# ---------------------------------------------------------------------------
+def fig_init_T():
+    cm = plt.get_cmap(CMAP)
+    fig = plt.figure(figsize=(20, 8.6))
+
+    # --- profils T(z) --------------------------------------------------------------------
+    a1 = fig.add_axes([0.045, 0.30, 0.15, 0.56])
+    zz = np.linspace(0, Lz, 100)
+    for Tb, col, nom in [(T_bas, BLEU, "gauche\nT_bas = 700"),
+                         (T_bas_droite, ORANGE, "droite\nT_bas_droite = 900")]:
+        a1.plot(Tb + (T_haut - Tb) * zz / Lz, zz, color=col, lw=2.5, label=nom)
+        a1.plot(Tb, 0, "o", color=col, ms=8, clip_on=False, zorder=3)
+    a1.plot(T_haut, Lz, "o", color=BLANC, ms=8, clip_on=False, zorder=3)
+    a1.text(T_haut + 30, Lz - 0.6, "T_haut = 25", family=MONO, fontsize=12, va="top")
+    a1.set_xlim(0, 950)
+    a1.set_ylim(0, Lz)
+    a1.set_xlabel("T, °C")
+    a1.set_ylabel("z, km  (0 = fond)")
+    a1.tick_params(labelsize=12)
+    a1.legend(loc="upper right", fontsize=11.5, frameon=False, bbox_to_anchor=(1.03, 0.88),
+              labelspacing=1.0, handlelength=1.5)
+    for sp in a1.spines.values():
+        sp.set_color(GRIS_BORD)
+    a1.set_title("un profil linéaire par moitié", fontsize=16, pad=12)
+
+    # --- petites matrices : profils x masques ---------------------------------------------
+    am = fig.add_axes([0.24, 0.20, 0.50, 0.72])
+    am.axis("off")
+    am.set_xlim(-0.6, 14.0)
+    am.set_ylim(-0.9, 7.6)
+    nr, nc, W, H = 5, 6, 0.55, 0.5
+    f = np.linspace(0, 1, nr)[:, None] * np.ones(nc)            # Z / Lz, ligne 0 = fond
+    gauche = np.arange(nc)[None, :] < nc / 2                     # X <= Lx/2
+    Tg = T_bas + (T_haut - T_bas) * f
+    Td = T_bas_droite + (T_haut - T_bas_droite) * f
+    Tini = Tg * gauche + Td * ~gauche
+
+    def matrice(x0, y0, M, masque=False):
+        for j in range(nr):
+            for i in range(nc):
+                if masque:
+                    fc, txt, tc = (VERT, "1", "black") if M[j, i] else (GRIS_FOND, "0", GRIS)
+                    ec = GRIS_BORD
+                else:
+                    v = M[j, i]
+                    fc, txt, ec = cm((v - VMIN) / (VMAX - VMIN)), f"{v:.0f}", "black"
+                    tc = BLANC if (v < 170 or v > 790) else "black"
+                am.add_patch(Rectangle((x0 + i * W, y0 + j * H), W, H, fc=fc, ec=ec, lw=1.2))
+                am.text(x0 + i * W + W / 2, y0 + j * H + H / 2, txt, ha="center",
+                        va="center", family=MONO, fontsize=9.5 if not masque else 11,
+                        color=tc)
+
+    xg, xm, xr = 0.6, 5.3, 10.4
+    yh, yb, yr = 4.3, 0.2, 2.25
+    matrice(xg, yh, Tg)
+    matrice(xm, yh, gauche & np.ones((nr, 1), bool), masque=True)
+    matrice(xg, yb, Td)
+    matrice(xm, yb, ~gauche & np.ones((nr, 1), bool), masque=True)
+    matrice(xr, yr, Tini)
+    lw_ = nc * W
+    for x0, y0, txt, col in [(xg, yh, "profil gauche (T_bas)", BLEU),
+                             (xm, yh, "X <= Lx/2", VERT),
+                             (xg, yb, "profil droite (T_bas_droite)", ORANGE),
+                             (xm, yb, "X > Lx/2", VERT),
+                             (xr, yr, "T initial", BLANC)]:
+        am.text(x0 + lw_ / 2, y0 + nr * H + 0.18, txt, ha="center", va="bottom",
+                family=MONO, fontsize=12.5, color=col)
+    for x, y, t in [(xg + lw_ + 0.7, yh + nr * H / 2, "×"), (xg + lw_ + 0.7, yb + nr * H / 2, "×"),
+                    (xg + lw_ / 2, (yb + nr * H + yh) / 2 + 0.05, "+"),
+                    (xm + lw_ + 0.95, yr + nr * H / 2, "=")]:
+        am.text(x, y, t, ha="center", va="center", fontsize=26)
+    # repères fond / surface
+    am.text(xg - 0.15, yh + H / 2, "fond", ha="right", va="center", fontsize=11, color=GRIS)
+    am.text(xg - 0.15, yh + (nr - 0.5) * H, "surface", ha="right", va="center", fontsize=11,
+            color=GRIS)
+    am.text(xr + lw_ / 2, yr - 0.2, "le masque vaut 1 d'un côté, 0 de l'autre :\n"
+            "chaque moitié ne garde que son profil", ha="center", va="top", fontsize=12,
+            color=GRIS)
+
+    # --- champ réel ----------------------------------------------------------------------
+    a3 = fig.add_axes([0.775, 0.30, 0.17, 0.56])
+    X, Z = np.meshgrid(x, z)
+    T = (T_bas + (T_haut - T_bas) * Z / Lz) * (X <= Lx / 2) \
+        + (T_bas_droite + (T_haut - T_bas_droite) * Z / Lz) * (X > Lx / 2)
+    im = a3.imshow(T, extent=[0, Lx, 0, Lz], origin="lower", cmap=CMAP, vmin=VMIN, vmax=VMAX,
+                   aspect="auto")
+    a3.set_xlabel("x, km")
+    a3.set_ylabel("z, km")
+    a3.tick_params(labelsize=12)
+    cb = fig.colorbar(im, ax=a3, fraction=0.08, pad=0.04)
+    cb.ax.tick_params(labelsize=11)
+    cb.set_label("T, °C", fontsize=13)
+    a3.set_title(f"T initial, Q2 ({nz} × {nx})", fontsize=16, pad=12)
+
+    code(fig, 0.045, 0.125, "T = ( T_bas + (T_haut - T_bas) * Z / Lz ) * (X <= Lx/2) \\", size=15)
+    code(fig, 0.045, 0.07, "  + ( T_bas_droite + (T_haut - T_bas_droite) * Z / Lz ) * (X > Lx/2)",
+         size=15)
+    fig.text(0.62, 0.125, "Z / Lz : 0 au fond, 1 en surface", fontsize=13.5, color=GRIS,
+             va="center")
+    fig.text(0.62, 0.07, "True × nombre = nombre, False × nombre = 0", fontsize=13.5,
+             color=GRIS, va="center")
+    fig.text(0.5, 0.955, "Condition initiale de l'exercice 8 (Q2) : deux profils, deux masques, "
+             "sans boucle", ha="center", fontsize=19)
+    sauver_svg(fig, DOSSIER, DEST["8.9_init_T"])
+
+
 def main():
     fig_meshgrid()
     fig_meshgrid_usage()
+    fig_init_T_Q1()
+    fig_init_T()
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ style: |
 - Illustration d'un champ complexe d'advection
 - Problème d'advection-diffusion-réaction en 2D
 - Advection non uniforme
-- Discrétisation du terme d'advection en 2D (cas général, matrices de booléens)
+- Discrétisation du terme d'advection en 2D (cas général, avec des masques)
 - Discrétisation du terme de réaction
 - Conditions de stabilité
 
@@ -41,11 +41,16 @@ style: |
 
 # Champ de vitesse 2D complexe / non uniforme
 
-Dans ce cours, le champ de vitesse $(V_x,V_y)$ est arbitraire, comme l'illustre cette figure qui représente un courant marin.
+Ici le champ de vitesse $(V_x,V_y)$ peut varier en espace (ici un courant marin):
 
-![width:450px](./fig/complex-current.png)
+![width:350px](./fig/complex-current.png)
 
-Pour la résolution numérique, il sera nécessaire que `Vx` ait une taille `(ny,nx-1)` tandis que `Vy` ait une taille `(ny-1,nx)`, puisque `Vx` multiplie $\frac{\partial C}{\partial x}$.
+Il sera nécessaire que `Vx` ait une taille `(ny,nx-1)` (et `Vy` ait une taille `(ny-1,nx)`), puisque `Vx` multiplie $\frac{\partial C}{\partial x}$ dans le terme de mise à jour (rappel):
+
+```python
+dCdta_xn = - Vx * (C[:,1:] - C[:,:-1]) / dx  # taille (ny,nx-1)
+C[:,:-1] += dt * dCdta_xn      
+```
 
 ---
 
@@ -66,15 +71,19 @@ Voilà le code qui permet de définir les champs de vitesses en Python:
 V = 1                                # m/s
 
 X, Y = np.meshgrid(x, y)
-theta = (1 - Y / np.max(Y)) * 180    # angle en degre, taille (ny,nx)
+theta = np.radians((1 - Y / np.max(Y)) * 180)    # angle en degre, taille (ny,nx)
 
 # Vx vit ENTRE les colonnes : on moyenne selon les colonnes
-Vx =  np.cos(np.radians((theta[:, 1:]+theta[:, :-1]) / 2)) * V # taille (ny,nx-1)
+Vx =  np.cos((theta[:, 1:]+theta[:, :-1]) / 2) * V # taille (ny,nx-1)
 # Vy vit ENTRE les lignes : on moyenne selon les lignes
-Vy = -np.sin(np.radians((theta[1:, :]+theta[:-1, :]) / 2)) * V # taille (ny-1,nx)
+Vy = -np.sin((theta[1:, :]+theta[:-1, :]) / 2) * V # taille (ny-1,nx)
 ```
 
-**Attention:** c'est bien `[:, 1:]` (les colonnes) pour `Vx` et `[1:, :]` (les lignes) pour `Vy`. Intervertir les deux donne des matrices de la mauvaise taille.
+---
+
+# Construction de l'angle $\theta$
+
+![width:1150px](./fig/theta_s9.svg)
 
 ---
 
@@ -106,23 +115,23 @@ C[:,:-1] += dt * dCdta_xn                               # taille (ny,nx-1)
 dCdta_xp = - Vx * (Vx > 0) * (C[:,1:] - C[:,:-1]) / dx  # taille (ny,nx-1)
 C[:,1:]  += dt * dCdta_xp                               # taille (ny,nx-1)
 ```
-où les matrices (de booléens) `Vx < 0` et `Vx > 0` sont expliquées au slide suivant. 
+où les **masques** `Vx < 0` et `Vx > 0` (vus au cours 8) sont expliqués au slide suivant. 
 
 On fait la même chose dans la direction $y$ en travaillant selon l'axe 0 avec `Vy`, `dCdta_yn`, `dCdta_yp`, `dy` à la place de `Vx`, `dCdta_xn`, `dCdta_xp`, `dx`.
 
 ---
 
-# Illustrations des matrices de booléens
+# Les masques `Vx < 0` et `Vx > 0`
 
-Si `Vx` est une matrice arbitraire (représentant les composantes en $x$ du champ de vitesse), alors les matrices `Vx < 0`, `Vx > 0` ou `Vx == 0` (de la même taille que `Vx`) sont remplies de 1 là où la condition est remplie, et de 0 sinon:
+**Masque** (cours 8) : comparaison sur toute une matrice → agir sur une partie seulement. `Vx < 0`, `Vx > 0`, `Vx == 0` ont la taille de `Vx` : 1 où la condition est vraie, 0 sinon.
 
 ![width:1150px](./fig/matrices_booleens_s9.svg)
 
-**Note :** En fait, ces matrices sont remplies de "booléens", c'est-à-dire `True` ou `False`, mais Python les interprète en `1` ou `0`.
+`True` / `False` comptent comme `1` / `0`.
 
 ---
 
-# Imposer une valeur dans une zone
+# Masque: imposer une valeur dans une zone
 
 ![height:600px](./fig/masque_zone_s9.svg)
 
@@ -173,3 +182,9 @@ dt      = min(dt_max, dt_diff, dt_adv)
 **L'exercice** — comparer la forme du panache sous un courant uniforme, puis sous un courant qui s'inverse en cours de route.
 
 **Le tutoriel** — l'advection 2D à vitesse non uniforme, et les masques booléens.
+
+---
+
+# Définir le champ de vitesse en deux morceaux
+
+![width:1150px](./fig/vitesses_ex9_s9.svg)

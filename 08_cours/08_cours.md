@@ -80,6 +80,20 @@ X,Y = np.meshgrid(x,y)
 
 ---
 
+# Les masques : agir sur une partie d'une matrice
+
+**Masque** : une comparaison (`d < r`, `X <= Lx/2`, `Vx > 0`) donne une matrice de `True` / `False` de même taille → agir sur **une partie seulement** de la matrice, sans boucle ni `if`.
+
+```python
+d = np.sqrt((X - x0)**2 + (Y - y0)**2)    # distance au point (x0, y0)
+C[d < r] = C0                             # comme indice : seulement dans le disque
+T = T1 * (X <= Lx/2) + T2 * (X > Lx/2)    # en multipliant : T1 à gauche, T2 à droite
+```
+
+`True` / `False` comptent comme `1` / `0`.
+
+---
+
 # Équation d'advection-diffusion en 2D
 
 On peut modéliser la propagation d'un polluant dans un espace 2D par l'équation d'advection-diffusion:
@@ -244,4 +258,16 @@ dt      = min(dt_max, dt_diff, dt_adv)
 
 **L'exercice** — comparer trois scénarios tectoniques, et voir la différence entre une température imposée au fond et une température qui résulte d'un flux.
 
-**Le tutoriel** — construire des champs 2D avec `np.meshgrid`, sans écrire de boucle.
+**Le tutoriel** — construire des champs 2D avec `np.meshgrid` et sélectionner une zone avec un masque, sans écrire de boucle.
+
+---
+
+# Initialiser `T` sans boucle (Q1)
+
+![width:1150px](./fig/init_T_Q1_s8.svg)
+
+---
+
+# Initialiser `T` sans boucle (Q2) : profils et masques
+
+![width:1150px](./fig/init_T_s8.svg)
