@@ -92,21 +92,17 @@ où $D(h)$ est la diffusivité de la glace, $f_d$ une constante physique, $\rho$
 
 # Fonction bilan de masse $b(s)$
 
-Le bilan de masse annuel (en m/a) est la quantité de glace ajoutée (accumulation de neige) moins la fonte. Celui-ci augmente avec l'altitude (car la température, et donc la fonte, diminue avec l'altitude). Un modèle simple de bilan de masse $b(s)$ est donné par
+Le bilan de masse annuel (en m/a) est la quantité de glace ajoutée (accumulation de neige) moins la fonte. Un modèle simple de bilan de masse $b(s)$ est donné par
 
 $$b(s) = \min ( b_\mathrm{grad} (s-s_\mathrm{ELA}), b_\mathrm{max} )$$
 
-où $s_\mathrm{ELA}$ est l'altitude de la ligne d'équilibre, qui sépare les zones d'ablation et d'accumulation, $b_\mathrm{grad}$ est le gradient du bilan de masse, et $b_\mathrm{max}$ est une valeur max. d'accumulation.
+où $s_\mathrm{ELA}$ est l'altitude de la ligne d'équilibre, $b_\mathrm{grad}$ est le gradient du bilan de masse, et $b_\mathrm{max}$ est une valeur max. d'accumulation.
 
 En Python, ce $\min$ s'écrit `np.minimum`, et surtout **pas** `min` :
 
 ```python
 b = np.minimum(b_grad * (s - s_ELA), b_max)
-```
-
-**Attention:** `min(a, b)` compare deux **nombres** (c'est ce que nous utilisons pour `dt`), tandis que `np.minimum(A, b)` compare un **tableau** terme à terme avec `b`. Écrire `min(b_grad * (s - s_ELA), b_max)` ici arrête Python sur une erreur, car `s` est un tableau.
-
-![width:350px](./fig/smb.png)
+```  
 
 ---
 
@@ -139,27 +135,32 @@ dt_diff = dx**2 / (2.1 * np.max(D))  # contrainte de la diffusion
 dt      = min(dt_max, dt_diff)       # pas de temps retenu
 ```
 
-Même formule que depuis le cours 4, avec deux spécificités : i) $D$ étant variable, on prend son maximum, ii) $D$ peut valoir zéro (pas de glace), et $dt_\mathrm{diff}$ serait infini. C'est ici que $dt_\mathrm{max}$ (p.e. 1 an) devient **indispensable**.
+Même formule que depuis le cours 4, avec deux spécificités : 
+
+i) $D$ étant variable, on prend son maximum, 
+
+ii) $D$ peut valoir zéro (pas de glace), et $dt_\mathrm{diff}$ serait infini. 
+C'est ici que $dt_\mathrm{max}$ (p.e. 1 an) devient **indispensable**.
 
 ---
 
 # Nombre d'itérations inconnu
 
-Comme le pas de temps est recalculé dans la boucle, nous ne pouvons pas connaître a priori le nombre d'itérations. La solution consiste à définir un grand nombre de pas de temps et à arrêter la simulation lorsque la variable temps dépasse le temps souhaité à l'aide d'une condition et de `break`.
+Comme le pas de temps est recalculé dans la boucle, nous ne pouvons pas connaître a priori le nombre d'itérations. 
+
+La solution consiste à définir un grand nombre de pas de temps et à arrêter la simulation lorsque la variable temps dépasse le temps souhaité à l'aide d'une condition et de `break`.
 
 ---
 
 # Traitement de la grille et des dimensions
 
-Puisque $D$ est une valeur qui s'applique à un flux, elle est placée entre les cellules du vecteur $h$, et le vecteur $D$ aura ainsi une taille de `nx-1`.
+Puisque $D$ est une valeur qui s'applique à un flux, elle est placée entre les cellules du vecteur $h$, et le vecteur $D$ aura ainsi une taille de `nx-1`: Il faut donc que la hauteur de glace $h$ utilisée pour calculer $D$ soit la moyenne des 2 cellules:
 
-Il faudra donc que la hauteur de glace $h$ utilisée pour calculer $D$ soit la moyenne des deux cellules adjacentes:
-
-![height:320px](./fig/grille_D_s10.svg)
+![height:420px](./fig/grille_D_s10.svg)
 
 ---
 
-# Conditions aux bords, bilan de masse, épaisseur>0
+# Conditions aux bords, bilan de masse, épaisseur positive
 
 - Au **bord du domaine**, on impose une condition de Dirichlet en forçant l'épaisseur de glace à être nulle:
 
@@ -168,9 +169,10 @@ h[0]  = 0
 h[-1] = 0
 ```
 
-- **L'altitude de la surface du glacier $s$**, qui dépend de la hauteur de glace $h$, ainsi que la fonction de **bilan de masse**, qui dépend de $s$, doivent être mises à jour dans la boucle temporelle.
+- **L'altitude de la surface du glacier $s$**, qui dépend de la hauteur de glace $h$, ainsi que la fonction de **bilan de masse**, qui dépend de $s$, doivent être mises à jour dans la boucle temporelle avec `s = l + h`.
 
-- Il faut inclure la commande `h[h<0] = 0` pour s'assurer que la **hauteur de glace $h$ reste positive**, car celle-ci pourrait devenir négative si le glacier est peu épais et que le bilan de masse est négatif.
+- Il faut inclure la commande `h[h<0] = 0` ou `h = np.maximum(h,0)`
+pour s'assurer que la **hauteur de glace $h$ reste positive**, car celle-ci pourrait devenir négative si le glacier est peu épais et que le bilan de masse est négatif.
 
 ---
 
